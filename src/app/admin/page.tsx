@@ -40,6 +40,7 @@ import {
 } from "@/lib/calculations";
 import ShipmentEditor from "@/components/admin/ShipmentEditor";
 import ConsolidatedPnL from "@/components/admin/ConsolidatedPnL";
+import InstallAppBanner from "@/components/admin/InstallAppBanner";
 import { Button } from "@/components/ui/Button";
 import {
   InquiryStatusBadge,
@@ -467,6 +468,8 @@ export default function AdminDashboardPage() {
       </header>
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 py-6 space-y-6">
+        <InstallAppBanner />
+
         {fetchError && (
           <div
             role="alert"
@@ -720,8 +723,109 @@ export default function AdminDashboardPage() {
                   </div>
                 </div>
 
-                {/* Shipments Table */}
-                <div className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+                {/* Mobile Shipment Cards */}
+                <div className="md:hidden space-y-3">
+                  {filteredShipments.length === 0 ? (
+                    <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+                      {search || statusFilter !== "all"
+                        ? "No shipments match your current search or filter."
+                        : 'No shipments found. Tap "New Shipment" to record one.'}
+                    </div>
+                  ) : (
+                    filteredShipments.map((s) => {
+                      const fin = calculateShipmentFinancials(s);
+                      const profit = fin.netProfit >= 0;
+                      return (
+                        <div
+                          key={s.id}
+                          className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setIsNewShipment(false);
+                                  setEditingShipment(s);
+                                }}
+                                className="font-mono text-base font-bold text-emerald-800 hover:underline cursor-pointer"
+                              >
+                                Order #{s.order_number}
+                              </button>
+                              <div className="text-sm font-semibold text-slate-900 mt-0.5">
+                                {s.customer_name || "No customer"}
+                              </div>
+                              <div className="text-xs text-slate-500 mt-0.5">
+                                {s.shipment_date} &middot; {s.export_country} &middot;{" "}
+                                <span className="font-mono">
+                                  {formatNumber(fin.totalProduceQty, 0)} kg
+                                </span>
+                              </div>
+                            </div>
+                            <ShipmentStatusBadge status={s.status} />
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-xs">
+                            <div>
+                              <div className="text-slate-500">Net Sales</div>
+                              <div className="font-mono font-semibold text-slate-900 mt-0.5 tabular-nums">
+                                {formatKES(fin.totalSales)}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="text-slate-500">
+                                Net Profit ({fin.profitMarginPct.toFixed(1)}%)
+                              </div>
+                              <div
+                                className={`font-mono font-bold mt-0.5 tabular-nums ${
+                                  profit ? "text-emerald-700" : "text-red-600"
+                                }`}
+                              >
+                                {formatKES(fin.netProfit)}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 pt-1">
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              className="flex-1 h-10"
+                              onClick={() => {
+                                setIsNewShipment(false);
+                                setEditingShipment(s);
+                              }}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Edit
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              className="h-10 px-3"
+                              aria-label={`Duplicate Order #${s.order_number}`}
+                              onClick={() => handleDuplicate(s)}
+                            >
+                              <Copy className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              className="h-10 px-3 text-red-600 hover:bg-red-50"
+                              aria-label={`Delete Order #${s.order_number}`}
+                              onClick={() => setDeleteTarget(s)}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Desktop Shipments Table */}
+                <div className="hidden md:block rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>

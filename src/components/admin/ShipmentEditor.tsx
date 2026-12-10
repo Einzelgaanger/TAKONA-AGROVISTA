@@ -773,8 +773,86 @@ function LineItemSection({
         ))}
       </div>
 
-      {/* Rows */}
-      <div className="overflow-x-auto">
+      {/* Mobile Stacked Line-Item Cards */}
+      <div className="md:hidden space-y-3">
+        {items.length === 0 ? (
+          <div className="py-5 text-center text-xs text-slate-400">
+            No items yet. Tap a quick-add chip above or add a custom row.
+          </div>
+        ) : (
+          items.map((item, idx) => {
+            const rowTotal =
+              (Number(item.quantity) || 0) *
+              (Number(item.unit_price_kes) || 0);
+            return (
+              <div
+                key={idx}
+                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5"
+              >
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    aria-label={`${itemLabel} row ${idx + 1}`}
+                    value={item.name}
+                    onChange={(e) => onUpdate(idx, "name", e.target.value)}
+                    placeholder="Item name"
+                    className="flex-1 h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium focus:border-emerald-600 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => onRemove(idx)}
+                    aria-label={`Remove ${item.name || `row ${idx + 1}`}`}
+                    className="h-10 w-10 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-500 mb-1">
+                      {qtyLabel}
+                    </label>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      step="0.01"
+                      value={item.quantity}
+                      onChange={(e) =>
+                        onUpdate(idx, "quantity", e.target.value)
+                      }
+                      className="w-full h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono text-right tabular-nums focus:border-emerald-600 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-500 mb-1">
+                      Unit Price (KES)
+                    </label>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      step="0.01"
+                      value={item.unit_price_kes}
+                      onChange={(e) =>
+                        onUpdate(idx, "unit_price_kes", e.target.value)
+                      }
+                      className="w-full h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono text-right tabular-nums focus:border-emerald-600 focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="flex items-center justify-between pt-1 border-t border-slate-200/80 text-xs">
+                  <span className="text-slate-500">Row Total</span>
+                  <span className="font-mono font-bold text-slate-900 tabular-nums">
+                    KES {formatNumber(rowTotal)}
+                  </span>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Table Rows */}
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-left text-xs font-semibold text-slate-500">
