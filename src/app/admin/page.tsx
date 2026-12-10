@@ -403,6 +403,13 @@ export default function AdminDashboardPage() {
     router.replace("/admin/login");
   }
 
+  const latestShipment = useMemo(() => {
+    if (shipments.length === 0) return null;
+    return shipments.reduce((best, cur) =>
+      cur.order_number > best.order_number ? cur : best
+    );
+  }, [shipments]);
+
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col">
@@ -421,13 +428,6 @@ export default function AdminDashboardPage() {
       </div>
     );
   }
-
-  const latestShipment = useMemo(() => {
-    if (shipments.length === 0) return null;
-    return shipments.reduce((best, cur) =>
-      cur.order_number > best.order_number ? cur : best
-    );
-  }, [shipments]);
 
   return (
     <div className="min-h-screen bg-[#f4f6f3] flex flex-col">
