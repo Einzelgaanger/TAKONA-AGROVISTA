@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   ArrowLeft,
   Plus,
@@ -22,6 +22,7 @@ import {
   OTHER_PRESETS,
 } from "@/lib/calculations";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 interface ShipmentEditorProps {
   initialShipment: Shipment;
@@ -47,6 +48,34 @@ export default function ShipmentEditor({
   const [form, setForm] = useState<Shipment>(initialShipment);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+
+  const initialSnapshot = useMemo(
+    () => JSON.stringify(initialShipment),
+    [initialShipment]
+  );
+  const isDirty = useMemo(
+    () => JSON.stringify(form) !== initialSnapshot,
+    [form, initialSnapshot]
+  );
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isDirty]);
+
+  function requestCancel() {
+    if (isDirty) {
+      setConfirmDiscard(true);
+    } else {
+      onCancel();
+    }
+  }
 
   const financials = useMemo(() => calculateShipmentFinancials(form), [form]);
 
@@ -123,18 +152,26 @@ export default function ShipmentEditor({
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={onCancel}
+            onClick={requestCancel}
             aria-label="Back to shipments"
+            title="Back to shipments"
             className="inline-flex items-center justify-center h-9 w-9 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div>
-            <h2 className="text-lg font-bold text-slate-900">
-              {isNew
-                ? `New Shipment — Order No.${form.order_number}`
-                : `Edit Order No.${form.order_number}`}
-            </h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-bold text-slate-900">
+                {isNew
+                  ? `New Shipment — Order #${form.order_number}`
+                  : `Edit Order #${form.order_number}`}
+              </h2>
+              {isDirty && (
+                <span className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                  Unsaved
+                </span>
+              )}
+            </div>
             <p className="text-xs text-slate-500">
               All totals and profit margins calculate automatically as you type.
             </p>
@@ -142,7 +179,7 @@ export default function ShipmentEditor({
         </div>
 
         <div className="flex items-center gap-2.5">
-          <Button variant="secondary" size="md" onClick={onCancel}>
+          <Button variant="secondary" size="md" onClick={requestCancel}>
             Cancel
           </Button>
           <Button type="submit" variant="primary" size="md" disabled={saving}>
@@ -492,7 +529,7 @@ export default function ShipmentEditor({
               Live Profit Analysis
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Order No.{form.order_number} &middot;{" "}
+              Order #{form.order_number} &middot;{" "}
               {form.customer_name || "No customer"}
             </p>
 
@@ -531,7 +568,7 @@ export default function ShipmentEditor({
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-600">Service Charges</span>
+                <span className="text-slate-600">Service Costs</span>
                 <span className="font-mono text-slate-900 tabular-nums">
                   {formatKES(financials.totalServiceCost)}
                 </span>
@@ -548,6 +585,58 @@ export default function ShipmentEditor({
                   {formatKES(financials.totalProjectCost)}
                 </span>
               </div>
+              {financials.totalProjectCost > 0 && (
+                <div className="pt-2">
+                  <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      style={{
+                        width: `${(financials.totalProduceCost / financials.totalProjectCost) * 100}%`,
+                      }}
+                      className="bg-emerald-600"
+                      title="Produce"
+                    />
+                    <div
+                      style={{
+                        width: `${(financials.totalServiceCost / financials.totalProjectCost) * 100}%`,
+                      }}
+                      className="bg-slate-700"
+                      title="Service"
+                    />
+                    <div
+                      style={{
+                        width: `${(financials.totalPackagingCost / financials.totalProjectCost) * 100}%`,
+                      }}
+                      className="bg-amber-500"
+                      title="Packaging"
+                    />
+                    <div
+                      style={{
+                        width: `${(financials.totalOtherCost / financials.totalProjectCost) * 100}%`,
+                      }}
+                      className="bg-slate-400"
+                      title="Other"
+                    />
+                  </div>
+                  <div className="mt-1.5 flex items-center justify-between text-[10px] font-medium text-slate-500">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                      Produce
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />
+                      Service
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                      Packaging
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+                      Other
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div
@@ -592,7 +681,7 @@ export default function ShipmentEditor({
               variant="primary"
               size="lg"
               disabled={saving}
-              className="mt-5 w-full"
+              className="mt-5 w-full hidden lg:inline-flex"
             >
               <Save className="h-4 w-4" />
               {saving ? "Saving..." : "Save Shipment"}
@@ -600,6 +689,19 @@ export default function ShipmentEditor({
           </div>
         </aside>
       </div>
+
+      <ConfirmDialog
+        open={confirmDiscard}
+        title="Discard unsaved changes?"
+        description={`You have unsaved edits on Order #${form.order_number}. Leaving now will discard them.`}
+        confirmLabel="Discard Changes"
+        danger
+        onConfirm={() => {
+          setConfirmDiscard(false);
+          onCancel();
+        }}
+        onCancel={() => setConfirmDiscard(false)}
+      />
     </form>
   );
 }

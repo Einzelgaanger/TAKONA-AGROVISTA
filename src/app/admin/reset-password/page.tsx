@@ -2,7 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Lock, CheckCircle2, AlertCircle, Eye, EyeOff } from "lucide-react";
+import Link from "next/link";
+import {
+  Lock,
+  CheckCircle2,
+  AlertCircle,
+  Eye,
+  EyeOff,
+  ArrowLeft,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import AuthShell from "@/components/admin/AuthShell";
 import { Button } from "@/components/ui/Button";
@@ -157,6 +165,16 @@ export default function ResetPasswordPage() {
           >
             {loading ? "Updating Password..." : "Update Password"}
           </Button>
+
+          <div className="text-center">
+            <Link
+              href="/admin/login"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to Sign In
+            </Link>
+          </div>
         </form>
       )}
     </AuthShell>

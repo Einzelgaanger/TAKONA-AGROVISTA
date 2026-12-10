@@ -18,6 +18,11 @@ import {
   Info,
   ArrowUpDown,
   Check,
+  AlertCircle,
+  RefreshCw,
+  Banknote,
+  Receipt,
+  ArrowUpRight,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -54,6 +59,7 @@ export default function AdminDashboardPage() {
 
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<AdminTab>("shipments");
 
   const [shipments, setShipments] = useState<Shipment[]>([]);
@@ -82,46 +88,57 @@ export default function AdminDashboardPage() {
     }, 3500);
   }
 
-  useEffect(() => {
-    async function init() {
-      const supabase = createClient();
-      if (supabase) {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (!user) {
-          router.replace("/admin/login");
-          return;
-        }
-        setUserEmail(user.email ?? "Admin");
-
-        const [shipRes, inqRes] = await Promise.all([
-          supabase
-            .from("shipments")
-            .select("*")
-            .order("order_number", { ascending: false }),
-          supabase
-            .from("contact_inquiries")
-            .select("*")
-            .order("created_at", { ascending: false }),
-        ]);
-
-        if (shipRes.data) setShipments(shipRes.data as Shipment[]);
-        if (inqRes.data) setInquiries(inqRes.data as ContactInquiry[]);
-      } else {
-        const demo = getDemoUser();
-        if (!demo) {
-          router.replace("/admin/login");
-          return;
-        }
-        setUserEmail(demo);
-        setShipments(getLocalShipments());
-        setInquiries(getLocalInquiries());
+  async function loadDashboardData() {
+    setLoading(true);
+    setFetchError(null);
+    const supabase = createClient();
+    if (supabase) {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        router.replace("/admin/login");
+        return;
       }
-      setLoading(false);
-    }
+      setUserEmail(user.email ?? "Admin");
 
-    init();
+      const [shipRes, inqRes] = await Promise.all([
+        supabase
+          .from("shipments")
+          .select("*")
+          .order("order_number", { ascending: false }),
+        supabase
+          .from("contact_inquiries")
+          .select("*")
+          .order("created_at", { ascending: false }),
+      ]);
+
+      const errors: string[] = [];
+      if (shipRes.error) errors.push(`Shipments: ${shipRes.error.message}`);
+      else if (shipRes.data) setShipments(shipRes.data as Shipment[]);
+
+      if (inqRes.error) errors.push(`Inquiries: ${inqRes.error.message}`);
+      else if (inqRes.data) setInquiries(inqRes.data as ContactInquiry[]);
+
+      if (errors.length > 0) {
+        setFetchError(errors.join(" · "));
+      }
+    } else {
+      const demo = getDemoUser();
+      if (!demo) {
+        router.replace("/admin/login");
+        return;
+      }
+      setUserEmail(demo);
+      setShipments(getLocalShipments());
+      setInquiries(getLocalInquiries());
+    }
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadDashboardData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   const existingCustomers = useMemo(() => {
@@ -409,29 +426,42 @@ export default function AdminDashboardPage() {
     );
   }
 
+  const latestShipment = useMemo(() => {
+    if (shipments.length === 0) return null;
+    return shipments.reduce((best, cur) =>
+      cur.order_number > best.order_number ? cur : best
+    );
+  }, [shipments]);
+
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-[#f4f6f3] flex flex-col">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
+      <header className="sticky top-0 z-30 border-b border-stone-200/90 bg-white/95 backdrop-blur-md">
+        <div className="h-1 bg-gradient-to-r from-emerald-800 via-emerald-600 to-amber-400" />
         <div className="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-700 text-white">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-700 to-emerald-900 text-white shadow-xs">
               <Leaf className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <div className="text-sm font-bold text-slate-900 leading-none">
-                Takona Admin
+              <div className="text-sm font-extrabold tracking-tight text-slate-900 leading-none">
+                Takona Export Desk
               </div>
-              <div className="text-[11px] text-slate-500 mt-0.5">
-                Export Shipment Costing &amp; Records
+              <div className="text-[11px] font-medium text-emerald-700 mt-0.5">
+                Shipment Costing &amp; P&amp;L Operations
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="hidden sm:inline text-xs font-medium text-slate-500">
-              {userEmail}
-            </span>
+            <div className="hidden sm:flex items-center gap-2 rounded-full border border-stone-200 bg-stone-50 pl-1.5 pr-3 py-1">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-800 text-[11px] font-bold text-white uppercase">
+                {(userEmail ?? "A").slice(0, 1)}
+              </span>
+              <span className="text-xs font-medium text-slate-600">
+                {userEmail}
+              </span>
+            </div>
             <Button variant="secondary" size="sm" onClick={handleSignOut}>
               <LogOut className="h-3.5 w-3.5" />
               Sign Out
@@ -450,6 +480,24 @@ export default function AdminDashboardPage() {
               <code>.env.local</code> to sync with your cloud database and
               enable email password resets.
             </span>
+          </div>
+        )}
+
+        {fetchError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="h-4 w-4 text-red-600 shrink-0" />
+              <span>
+                <strong>Could not load all records:</strong> {fetchError}
+              </span>
+            </div>
+            <Button variant="secondary" size="sm" onClick={loadDashboardData}>
+              <RefreshCw className="h-3.5 w-3.5" />
+              Retry
+            </Button>
           </div>
         )}
 
@@ -527,45 +575,65 @@ export default function AdminDashboardPage() {
               <div className="space-y-5">
                 {/* KPI Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                    <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                      Total Net Sales
+                  <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        Total Net Sales
+                      </span>
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                        <Banknote className="h-4 w-4" aria-hidden="true" />
+                      </span>
                     </div>
-                    <div className="mt-2 font-mono text-xl font-bold text-slate-900 tabular-nums">
+                    <div className="mt-2.5 font-mono text-xl font-bold text-slate-900 tabular-nums">
                       {formatKES(kpis.totalSales)}
                     </div>
-                    <div className="mt-1 text-xs text-slate-500">
+                    <div className="mt-1.5 text-xs text-slate-500">
                       {shipments.length} orders &middot;{" "}
-                      <span className="font-mono tabular-nums">
+                      <span className="font-mono font-medium text-slate-700 tabular-nums">
                         {formatNumber(kpis.totalWeight, 0)} kg
                       </span>{" "}
                       produce
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                    <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                      Total Project Costs
+                  <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        Total Project Costs
+                      </span>
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-stone-100 text-slate-700">
+                        <Receipt className="h-4 w-4" aria-hidden="true" />
+                      </span>
                     </div>
-                    <div className="mt-2 font-mono text-xl font-bold text-slate-900 tabular-nums">
+                    <div className="mt-2.5 font-mono text-xl font-bold text-slate-900 tabular-nums">
                       {formatKES(kpis.totalCost)}
                     </div>
-                    <div className="mt-1 text-xs text-slate-500">
+                    <div className="mt-1.5 text-xs text-slate-500">
                       Produce, packaging, service &amp; other
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                    <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center justify-between">
-                      <span>Cumulative Net Profit</span>
-                      {kpis.netProfit >= 0 ? (
-                        <TrendingUp className="h-4 w-4 text-emerald-600" />
-                      ) : (
-                        <TrendingDown className="h-4 w-4 text-red-600" />
-                      )}
+                  <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        Cumulative Net Profit
+                      </span>
+                      <span
+                        className={`flex h-8 w-8 items-center justify-center rounded-lg ${
+                          kpis.netProfit >= 0
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-red-50 text-red-600"
+                        }`}
+                      >
+                        {kpis.netProfit >= 0 ? (
+                          <TrendingUp className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <TrendingDown className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </span>
                     </div>
                     <div
-                      className={`mt-2 font-mono text-xl font-bold tabular-nums ${
+                      className={`mt-2.5 font-mono text-xl font-bold tabular-nums ${
                         kpis.netProfit >= 0
                           ? "text-emerald-700"
                           : "text-red-600"
@@ -573,29 +641,47 @@ export default function AdminDashboardPage() {
                     >
                       {formatKES(kpis.netProfit)}
                     </div>
-                    <div className="mt-1 text-xs text-slate-500">
-                      Overall margin:{" "}
-                      <span className="font-mono font-semibold tabular-nums">
-                        {kpis.marginPct.toFixed(2)}%
+                    <div className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500">
+                      <span>Overall margin:</span>
+                      <span
+                        className={`inline-flex rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
+                          kpis.netProfit >= 0
+                            ? "bg-emerald-50 text-emerald-800"
+                            : "bg-red-50 text-red-700"
+                        }`}
+                      >
+                        {kpis.marginPct.toFixed(1)}%
                       </span>
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                    <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                      Latest Order
+                  <button
+                    type="button"
+                    disabled={!latestShipment}
+                    onClick={() => {
+                      if (!latestShipment) return;
+                      setIsNewShipment(false);
+                      setEditingShipment(latestShipment);
+                    }}
+                    className="group text-left rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs hover:border-emerald-400 hover:shadow-sm transition cursor-pointer disabled:cursor-default disabled:hover:border-stone-200/90"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        Latest Order
+                      </span>
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-700 group-hover:bg-emerald-700 group-hover:text-white transition">
+                        <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                      </span>
                     </div>
-                    <div className="mt-2 font-mono text-xl font-bold text-slate-900 tabular-nums">
-                      {shipments.length > 0
-                        ? `Order #${Math.max(
-                            ...shipments.map((s) => s.order_number)
-                          )}`
-                        : "None"}
+                    <div className="mt-2.5 font-mono text-xl font-bold text-slate-900 tabular-nums">
+                      {latestShipment ? `Order #${latestShipment.order_number}` : "None"}
                     </div>
-                    <div className="mt-1 text-xs text-slate-500">
-                      Click any order to open &amp; update
+                    <div className="mt-1.5 text-xs text-slate-500 truncate">
+                      {latestShipment
+                        ? `${latestShipment.customer_name} · ${latestShipment.export_country}`
+                        : "Click New Shipment to start"}
                     </div>
-                  </div>
+                  </button>
                 </div>
 
                 {/* Search & Status Filter Pills */}
@@ -656,21 +742,43 @@ export default function AdminDashboardPage() {
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="bg-slate-50 border-b border-slate-200 text-left text-xs font-semibold text-slate-600">
-                          <th className="py-3.5 px-4">
+                          <th
+                            className="py-3.5 px-4"
+                            aria-sort={
+                              sortKey === "order_number"
+                                ? sortAsc
+                                  ? "ascending"
+                                  : "descending"
+                                : "none"
+                            }
+                          >
                             <button
                               type="button"
                               onClick={() => toggleSort("order_number")}
-                              className="inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer"
+                              className={`inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer ${
+                                sortKey === "order_number" ? "text-emerald-800" : ""
+                              }`}
                             >
                               Order
                               <ArrowUpDown className="h-3 w-3" />
                             </button>
                           </th>
-                          <th className="py-3.5 px-3">
+                          <th
+                            className="py-3.5 px-3"
+                            aria-sort={
+                              sortKey === "shipment_date"
+                                ? sortAsc
+                                  ? "ascending"
+                                  : "descending"
+                                : "none"
+                            }
+                          >
                             <button
                               type="button"
                               onClick={() => toggleSort("shipment_date")}
-                              className="inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer"
+                              className={`inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer ${
+                                sortKey === "shipment_date" ? "text-emerald-800" : ""
+                              }`}
                             >
                               Date
                               <ArrowUpDown className="h-3 w-3" />
@@ -679,22 +787,44 @@ export default function AdminDashboardPage() {
                           <th className="py-3.5 px-3">Customer</th>
                           <th className="py-3.5 px-3">Destination</th>
                           <th className="py-3.5 px-3 text-right">Weight</th>
-                          <th className="py-3.5 px-3 text-right">
+                          <th
+                            className="py-3.5 px-3 text-right"
+                            aria-sort={
+                              sortKey === "sales"
+                                ? sortAsc
+                                  ? "ascending"
+                                  : "descending"
+                                : "none"
+                            }
+                          >
                             <button
                               type="button"
                               onClick={() => toggleSort("sales")}
-                              className="inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer"
+                              className={`inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer ${
+                                sortKey === "sales" ? "text-emerald-800" : ""
+                              }`}
                             >
                               Net Sales
                               <ArrowUpDown className="h-3 w-3" />
                             </button>
                           </th>
                           <th className="py-3.5 px-3 text-right">Total Cost</th>
-                          <th className="py-3.5 px-3 text-right">
+                          <th
+                            className="py-3.5 px-3 text-right"
+                            aria-sort={
+                              sortKey === "profit"
+                                ? sortAsc
+                                  ? "ascending"
+                                  : "descending"
+                                : "none"
+                            }
+                          >
                             <button
                               type="button"
                               onClick={() => toggleSort("profit")}
-                              className="inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer"
+                              className={`inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer ${
+                                sortKey === "profit" ? "text-emerald-800" : ""
+                              }`}
                             >
                               Net Profit
                               <ArrowUpDown className="h-3 w-3" />
@@ -857,7 +987,14 @@ export default function AdminDashboardPage() {
                 ) : (
                   <div className="divide-y divide-slate-100">
                     {inquiries.map((inq) => (
-                      <div key={inq.id} className="p-5 space-y-2">
+                      <div
+                        key={inq.id}
+                        className={`p-5 space-y-2 ${
+                          inq.status === "new"
+                            ? "border-l-4 border-l-amber-400 bg-amber-50/20"
+                            : ""
+                        }`}
+                      >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2.5">
                             <span className="font-semibold text-slate-900">
@@ -874,9 +1011,14 @@ export default function AdminDashboardPage() {
                             {new Date(inq.created_at).toLocaleString()}
                           </span>
                         </div>
-                        <div className="text-xs font-medium text-emerald-700">
+                        <a
+                          href={`mailto:${inq.email}?subject=${encodeURIComponent(
+                            "Re: Takona Agrovista Export Inquiry"
+                          )}`}
+                          className="inline-block text-xs font-medium text-emerald-700 hover:underline"
+                        >
                           {inq.email}
-                        </div>
+                        </a>
                         <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">
                           {inq.message}
                         </p>

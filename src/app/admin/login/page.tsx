@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   Lock,
@@ -18,13 +18,19 @@ import { setDemoUser } from "@/lib/local-store";
 import AuthShell from "@/components/admin/AuthShell";
 import { Button } from "@/components/ui/Button";
 
-export default function AdminLoginPage() {
+function AdminLoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const urlError =
+    searchParams.get("error") === "invalid_link"
+      ? "That sign-in or password reset link is invalid or has expired. Please sign in or request a new reset link."
+      : null;
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(urlError);
 
   const supabaseReady = isSupabaseConfigured();
 
@@ -177,5 +183,13 @@ export default function AdminLoginPage() {
         </Button>
       </form>
     </AuthShell>
+  );
+}
+
+export default function AdminLoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <AdminLoginForm />
+    </Suspense>
   );
 }

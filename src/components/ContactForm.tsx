@@ -75,8 +75,22 @@ export default function ContactForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs"
+      className="space-y-4 rounded-2xl border border-stone-200/90 bg-white p-6 sm:p-8 shadow-sm"
     >
+      <div className="border-b border-stone-100 pb-4 mb-2 flex items-center justify-between gap-2">
+        <div>
+          <h3 className="text-base font-bold text-slate-900">
+            Export Desk Inquiry
+          </h3>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Direct response from our Nairobi export team within 24 hours.
+          </p>
+        </div>
+        <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+          Wholesale Only
+        </span>
+      </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label
