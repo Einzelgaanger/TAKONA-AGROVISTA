@@ -15,7 +15,6 @@ import {
   Trash2,
   TrendingUp,
   TrendingDown,
-  Info,
   ArrowUpDown,
   Check,
   AlertCircle,
@@ -25,7 +24,6 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
   getDemoUser,
   getLocalInquiries,
@@ -55,8 +53,6 @@ type SortKey = "order_number" | "shipment_date" | "sales" | "profit";
 
 export default function AdminDashboardPage() {
   const router = useRouter();
-  const supabaseReady = isSupabaseConfigured();
-
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -471,18 +467,6 @@ export default function AdminDashboardPage() {
       </header>
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 py-6 space-y-6">
-        {!supabaseReady && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 flex items-center gap-2.5">
-            <Info className="h-4 w-4 text-amber-600 shrink-0" />
-            <span>
-              <strong>Local Preview Mode:</strong> Showing your 12 imported
-              Excel orders stored in this browser. Add your Supabase keys to{" "}
-              <code>.env.local</code> to sync with your cloud database and
-              enable email password resets.
-            </span>
-          </div>
-        )}
-
         {fetchError && (
           <div
             role="alert"

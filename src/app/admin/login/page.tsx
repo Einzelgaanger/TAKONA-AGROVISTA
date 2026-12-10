@@ -8,12 +8,10 @@ import {
   Mail,
   ArrowRight,
   AlertCircle,
-  Info,
   Eye,
   EyeOff,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { setDemoUser } from "@/lib/local-store";
 import AuthShell from "@/components/admin/AuthShell";
 import { Button } from "@/components/ui/Button";
@@ -31,8 +29,6 @@ function AdminLoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(urlError);
-
-  const supabaseReady = isSupabaseConfigured();
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -68,21 +64,6 @@ function AdminLoginForm() {
     <AuthShell
       title="Takona Admin Portal"
       subtitle="Authorized personnel only. Sign in with your provisioned email."
-      banner={
-        !supabaseReady ? (
-          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200 flex items-start gap-2.5">
-            <Info className="h-4 w-4 shrink-0 mt-0.5 text-amber-400" />
-            <div>
-              <strong className="font-semibold text-amber-100">
-                Local Preview Mode:
-              </strong>{" "}
-              Supabase keys are not configured in <code>.env.local</code> yet.
-              Enter any email &amp; password to preview the admin portal with
-              your 12 imported Excel orders.
-            </div>
-          </div>
-        ) : undefined
-      }
       footer={
         <p className="text-center text-xs text-slate-500">
           Accounts are provisioned by the administrator. Public sign-up is
